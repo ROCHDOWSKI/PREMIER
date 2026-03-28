@@ -1,0 +1,48 @@
+﻿============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3.12
+cachedir: .pytest_cache
+django: version: 5.1.15, settings: core.settings.development (from env)
+rootdir: /app
+configfile: pytest.ini
+plugins: httpx-0.30.0, django-4.9.0, Faker-40.11.0, anyio-4.12.1, cov-5.0.0
+collecting ... collected 4 items
+
+tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac1_list_allergies_by_patient PASSED [ 25%]
+tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac2_create_allergy FAILED [ 50%]
+tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac3_update_allergy_status FAILED [ 75%]
+tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac4_audit_log_creation FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ TestAllergyIntoleranceATDD.test_ac2_create_allergy ______________
+tests/fhir/test_allergies_atdd.py:58: in test_ac2_create_allergy
+    assert response.status_code == status.HTTP_201_CREATED
+E   assert 400 == 201
+E    +  where 400 = <Response status_code=400, "application/json">.status_code
+E    +  and   201 = status.HTTP_201_CREATED
+------------------------------ Captured log call -------------------------------
+WARNING  django.request:log.py:253 Bad Request: /api/fhir/AllergyIntolerance/
+__________ TestAllergyIntoleranceATDD.test_ac3_update_allergy_status ___________
+tests/fhir/test_allergies_atdd.py:85: in test_ac3_update_allergy_status
+    assert allergy.data['resourceType'] == "AllergyIntolerance"
+E   KeyError: 'resourceType'
+____________ TestAllergyIntoleranceATDD.test_ac4_audit_log_creation ____________
+tests/fhir/test_allergies_atdd.py:104: in test_ac4_audit_log_creation
+    assert AuditLog.objects.count() == 1
+E   assert 0 == 1
+E    +  where 0 = count()
+E    +    where count = <django.db.models.manager.Manager object at 0x785648951190>.count
+E    +      where <django.db.models.manager.Manager object at 0x785648951190> = AuditLog.objects
+------------------------------ Captured log call -------------------------------
+WARNING  django.request:log.py:253 Bad Request: /api/fhir/AllergyIntolerance/
+--------------------------- Captured stderr teardown ---------------------------
+Destroying test database for alias 'default' ('test_dmi_dev')...
+=========================== short test summary info ============================
+FAILED tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac2_create_allergy - assert 400 == 201
+ +  where 400 = <Response status_code=400, "application/json">.status_code
+ +  and   201 = status.HTTP_201_CREATED
+FAILED tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac3_update_allergy_status - KeyError: 'resourceType'
+FAILED tests/fhir/test_allergies_atdd.py::TestAllergyIntoleranceATDD::test_ac4_audit_log_creation - assert 0 == 1
+ +  where 0 = count()
+ +    where count = <django.db.models.manager.Manager object at 0x785648951190>.count
+ +      where <django.db.models.manager.Manager object at 0x785648951190> = AuditLog.objects
+========================= 3 failed, 1 passed in 4.46s ==========================

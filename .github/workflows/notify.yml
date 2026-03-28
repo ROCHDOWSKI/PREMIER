@@ -1,0 +1,32 @@
+name: DMI-MP CI — Notifications on Failure
+
+on:
+  workflow_run:
+    workflows: ["DMI-MP CI Quality Pipeline"]
+    types: [completed]
+
+jobs:
+  notify-failure:
+    name: 🔔 Notify on Pipeline Failure
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    steps:
+      - name: Notify Slack on failure
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": "❌ *DMI-MP CI Pipeline a échoué*",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "❌ *Workflow:* `${{ github.event.workflow_run.name }}`\n*Branch:* `${{ github.event.workflow_run.head_branch }}`\n*Commit:* `${{ github.event.workflow_run.head_sha }}`\n*Déclenché par:* ${{ github.event.workflow_run.actor.login }}\n<${{ github.event.workflow_run.html_url }}|Voir les détails>"
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK

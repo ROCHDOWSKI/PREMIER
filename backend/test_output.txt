@@ -1,0 +1,56 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3.12
+cachedir: .pytest_cache
+django: version: 5.1.15, settings: core.settings.development (from env)
+rootdir: /app
+configfile: pytest.ini
+plugins: httpx-0.30.0, django-4.9.0, Faker-40.11.0, anyio-4.12.1, cov-5.0.0
+collecting ... collected 21 items / 8 deselected / 13 selected
+
+tests/fhir/test_conditions_atdd.py::TestFhirConditionAPI::test_get_conditions_filtered_by_patient PASSED [  7%]
+tests/fhir/test_conditions_atdd.py::TestFhirConditionAPI::test_create_condition_with_fhir_payload PASSED [ 15%]
+tests/fhir/test_conditions_atdd.py::TestFhirConditionAPI::test_update_condition_status FAILED [ 23%]
+tests/fhir/test_conditions_atdd.py::TestFhirConditionAPI::test_create_condition_invalid_type PASSED [ 30%]
+tests/fhir/test_conditions_logic.py::TestConditionLogic::test_serializer_validation_rejects_wrong_resourcetype PASSED [ 38%]
+tests/fhir/test_conditions_logic.py::TestConditionLogic::test_serializer_auto_links_patient_from_reference PASSED [ 46%]
+tests/fhir/test_conditions_logic.py::TestConditionLogic::test_signal_triggers_audit_log_on_condition_save PASSED [ 53%]
+tests/fhir/test_conditions_logic.py::TestConditionLogic::test_audit_log_snapshot_integrity FAILED [ 61%]
+tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_post_condition_with_auto_patient_linking PASSED [ 69%]
+tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_audit_log_creation_on_save FAILED [ 76%]
+tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_condition_list_filtering PASSED [ 84%]
+tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_invalid_resource_type_rejection PASSED [ 92%]
+tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_patch_resolved_status FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ TestFhirConditionAPI.test_update_condition_status _______________
+tests/fhir/test_conditions_atdd.py:75: in test_update_condition_status
+    assert response.status_code == status.HTTP_200_OK
+E   assert 400 == 200
+E    +  where 400 = <Response status_code=400, "application/json">.status_code
+E    +  and   200 = status.HTTP_200_OK
+------------------------------ Captured log call -------------------------------
+WARNING  django.request:log.py:253 Bad Request: /api/fhir/Condition/6abd8e9f-1b04-4c61-8d7c-f6edbe3e9126/
+_____________ TestConditionLogic.test_audit_log_snapshot_integrity _____________
+tests/fhir/test_conditions_logic.py:54: in test_audit_log_snapshot_integrity
+    assert log.payload == condition_data
+E   AttributeError: 'AuditLog' object has no attribute 'payload'
+_______________ TestConditionAPI.test_audit_log_creation_on_save _______________
+tests/fhir/test_conditions_story_1_3.py:52: in test_audit_log_creation_on_save
+    assert audit.metadata['code']['text'] == "Hypertension"
+E   KeyError: 'code'
+_________________ TestConditionAPI.test_patch_resolved_status __________________
+tests/fhir/test_conditions_story_1_3.py:95: in test_patch_resolved_status
+    assert response.status_code == status.HTTP_200_OK
+E   assert 400 == 200
+E    +  where 400 = <Response status_code=400, "application/json">.status_code
+E    +  and   200 = status.HTTP_200_OK
+------------------------------ Captured log call -------------------------------
+WARNING  django.request:log.py:253 Bad Request: /api/fhir/Condition/113ab25d-c72d-40a0-8eef-25e9b5046366/
+--------------------------- Captured stderr teardown ---------------------------
+Destroying test database for alias 'default'...
+=========================== short test summary info ============================
+FAILED tests/fhir/test_conditions_atdd.py::TestFhirConditionAPI::test_update_condition_status
+FAILED tests/fhir/test_conditions_logic.py::TestConditionLogic::test_audit_log_snapshot_integrity
+FAILED tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_audit_log_creation_on_save
+FAILED tests/fhir/test_conditions_story_1_3.py::TestConditionAPI::test_patch_resolved_status
+================== 4 failed, 9 passed, 8 deselected in 21.54s ==================

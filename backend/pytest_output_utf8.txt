@@ -1,0 +1,153 @@
+﻿============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-8.3.5, pluggy-1.6.0 -- /usr/local/bin/python3.12
+cachedir: .pytest_cache
+django: version: 5.1.15, settings: core.settings.development (from env)
+rootdir: /app
+configfile: pytest.ini
+plugins: httpx-0.30.0, django-4.9.0, Faker-40.11.0, anyio-4.12.1, cov-5.0.0
+collecting ... collected 2 items
+
+tests/fhir/test_pdqm_search.py::TestPDQmSearchATDD::test_ac1_ac3_pdq_search_returns_bundle FAILED [ 50%]
+tests/fhir/test_pdqm_search.py::TestPDQmSearchATDD::test_ac4_pdq_search_creates_audit_log FAILED [100%]
+
+=================================== FAILURES ===================================
+__________ TestPDQmSearchATDD.test_ac1_ac3_pdq_search_returns_bundle ___________
+tests/fhir/test_pdqm_search.py:16: in test_ac1_ac3_pdq_search_returns_bundle
+    response = self.client.get(url, {'name': 'Jean'})
+/usr/local/lib/python3.12/site-packages/rest_framework/test.py:288: in get
+    response = super().get(path, data=data, **extra)
+/usr/local/lib/python3.12/site-packages/rest_framework/test.py:205: in get
+    return self.generic('GET', path, **r)
+/usr/local/lib/python3.12/site-packages/rest_framework/test.py:233: in generic
+    return super().generic(
+/usr/local/lib/python3.12/site-packages/django/test/client.py:676: in generic
+    return self.request(**r)
+/usr/local/lib/python3.12/site-packages/rest_framework/test.py:285: in request
+    return super().request(**kwargs)
+/usr/local/lib/python3.12/site-packages/rest_framework/test.py:237: in request
+    request = super().request(**kwargs)
+/usr/local/lib/python3.12/site-packages/django/test/client.py:1092: in request
+    self.check_exception(response)
+/usr/local/lib/python3.12/site-packages/django/test/client.py:805: in check_exception
+    raise exc_value
+/usr/local/lib/python3.12/site-packages/django/core/handlers/exception.py:55: in inner
+    response = get_response(request)
+/usr/local/lib/python3.12/site-packages/django/core/handlers/base.py:197: in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+/usr/local/lib/python3.12/site-packages/django/views/decorators/csrf.py:65: in _view_wrapper
+    return view_func(request, *args, **kwargs)
+/usr/local/lib/python3.12/site-packages/rest_framework/viewsets.py:124: in view
+    return self.dispatch(request, *args, **kwargs)
+/usr/local/lib/python3.12/site-packages/rest_framework/views.py:509: in dispatch
+    response = self.handle_exception(exc)
+/usr/local/lib/python3.12/site-packages/rest_framework/views.py:469: in handle_exception
+    self.raise_uncaught_exception(exc)
+/usr/local/lib/python3.12/site-packages/rest_framework/views.py:480: in raise_uncaught_exception
+    raise exc
+/usr/local/lib/python3.12/site-packages/rest_framework/views.py:506: in dispatch
+    response = handler(request, *args, **kwargs)
+apps/fhir/views.py:35: in pdqm_search
+    AuditLog.objects.create(
+/usr/local/lib/python3.12/site-packages/django/db/models/manager.py:87: in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+/usr/local/lib/python3.12/site-packages/django/db/models/query.py:679: in create
+    obj = self.model(**kwargs)
+/usr/local/lib/python3.12/site-packages/django/db/models/base.py:567: in __init__
+    raise TypeError(
+E   TypeError: AuditLog() got unexpected keyword arguments: 'action', 'payload'
+---------------------------- Captured stdout setup -----------------------------
+Operations to perform:
+  Synchronize unmigrated apps: daphne, drf_spectacular, messages, rest_framework, rest_framework_simplejwt, staticfiles
+  Apply all migrations: admin, audit, auth, contenttypes, fhir, guardian, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying audit.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying fhir.0001_initial... OK
+  Applying guardian.0001_initial... OK
+  Applying guardian.0002_generic_permissions_index... OK
+  Applying sessions.0001_initial... OK
+---------------------------- Captured stderr setup -----------------------------
+Creating test database for alias 'default' ('test_dmi_dev')...
+------------------------------ Captured log call -------------------------------
+ERROR    django.request:log.py:253 Internal Server Error: /api/fhir/Patient/pdq_search/
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/core/handlers/exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/core/handlers/base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/views/decorators/csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/rest_framework/viewsets.py", line 124, in view
+    return self.dispatch(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/rest_framework/views.py", line 509, in dispatch
+    response = self.handle_exception(exc)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/rest_framework/views.py", line 469, in handle_exception
+    self.raise_uncaught_exception(exc)
+  File "/usr/local/lib/python3.12/site-packages/rest_framework/views.py", line 480, in raise_uncaught_exception
+    raise exc
+  File "/usr/local/lib/python3.12/site-packages/rest_framework/views.py", line 506, in dispatch
+    response = handler(request, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/apps/fhir/views.py", line 35, in pdqm_search
+    AuditLog.objects.create(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 679, in create
+    obj = self.model(**kwargs)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 567, in __init__
+    raise TypeError(
+TypeError: AuditLog() got unexpected keyword arguments: 'action', 'payload'
+___________ TestPDQmSearchATDD.test_ac4_pdq_search_creates_audit_log ___________
+tests/fhir/test_pdqm_search.py:36: in test_ac4_pdq_search_creates_audit_log
+    initial_log_count = AuditLog.objects.filter(resource_type='Patient', action='SEARCH').count()
+/usr/local/lib/python3.12/site-packages/django/db/models/manager.py:87: in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+/usr/local/lib/python3.12/site-packages/django/db/models/query.py:1478: in filter
+    return self._filter_or_exclude(False, args, kwargs)
+/usr/local/lib/python3.12/site-packages/django/db/models/query.py:1496: in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+/usr/local/lib/python3.12/site-packages/django/db/models/query.py:1506: in _filter_or_exclude_inplace
+    self._query.add_q(Q(*args, **kwargs))
+/usr/local/lib/python3.12/site-packages/django/db/models/sql/query.py:1609: in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+/usr/local/lib/python3.12/site-packages/django/db/models/sql/query.py:1641: in _add_q
+    child_clause, needed_inner = self.build_filter(
+/usr/local/lib/python3.12/site-packages/django/db/models/sql/query.py:1491: in build_filter
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+/usr/local/lib/python3.12/site-packages/django/db/models/sql/query.py:1303: in solve_lookup_type
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+/usr/local/lib/python3.12/site-packages/django/db/models/sql/query.py:1769: in names_to_path
+    raise FieldError(
+E   django.core.exceptions.FieldError: Cannot resolve keyword 'action' into field. Choices are: action_type, actor_id, actor_type, id, metadata, resource_id, resource_type, timestamp
+--------------------------- Captured stderr teardown ---------------------------
+Destroying test database for alias 'default' ('test_dmi_dev')...
+=========================== short test summary info ============================
+FAILED tests/fhir/test_pdqm_search.py::TestPDQmSearchATDD::test_ac1_ac3_pdq_search_returns_bundle - TypeError: AuditLog() got unexpected keyword arguments: 'action', 'payload'
+FAILED tests/fhir/test_pdqm_search.py::TestPDQmSearchATDD::test_ac4_pdq_search_creates_audit_log - django.core.exceptions.FieldError: Cannot resolve keyword 'action' into field. Choices are: action_type, actor_id, actor_type, id, metadata, resource_id, resource_type, timestamp
+============================== 2 failed in 4.38s ===============================

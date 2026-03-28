@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #2563eb;
+  --color-primary-foreground: #ffffff;
+  
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  
+  --color-muted: #f8fafc;
+  --color-muted-foreground: #64748b;
+  
+  --color-accent: #f1f5f9;
+  --color-accent-foreground: #0f172a;
+  
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #ffffff;
+  
+  --color-border: #e2e8f0;
+  --color-input: #e2e8f0;
+  --color-ring: #2563eb;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-primary/10;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Custom Utilities for DMI-MP */
+@layer utilities {
+  .clean-canvas {
+    @apply bg-white shadow-sm border border-slate-100 rounded-xl overflow-hidden;
+  }
+  
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-lg;
+  }
+  
+  .medical-shadow {
+    box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.05);
+  }
+  
+  .split-panel {
+    @apply flex h-[calc(100vh-4rem)] overflow-hidden;
+  }
+  
+  .scribe-feed {
+    @apply w-[35%] bg-slate-50 border-r border-slate-100 overflow-y-auto p-6 scroll-smooth;
+  }
+  
+  .dossier-panel {
+    @apply flex-1 bg-white overflow-y-auto p-8;
+  }
+}
+
+/* Animations */
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.02); }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

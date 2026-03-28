@@ -1,0 +1,49 @@
+<testsuites id="" name="" tests="1" failures="1" skipped="0" errors="0" time="7.48209">
+<testsuite name="billing_cotation.spec.ts" timestamp="2026-03-21T06:25:04.038Z" hostname="chromium" tests="1" failures="1" skipped="0" time="3.524" errors="0">
+<testcase name="Facturation - Déduction Intelligente de la Cotation (ATDD) › [4.1] L&apos;onglet Facturation propose une cotation CS avec justification" classname="billing_cotation.spec.ts" time="3.524">
+<failure message="billing_cotation.spec.ts:54:3 [4.1] L&apos;onglet Facturation propose une cotation CS avec justification" type="FAILURE">
+<![CDATA[  [chromium] › billing_cotation.spec.ts:54:3 › Facturation - Déduction Intelligente de la Cotation (ATDD) › [4.1] L'onglet Facturation propose une cotation CS avec justification 
+
+    Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:5173/
+    Call log:
+      - navigating to "http://localhost:5173/", waiting until "load"
+
+
+      36 |
+      37 |     // Instead of hard-routing, we start at dashboard and click through
+    > 38 |     await page.goto('/');
+         |                ^
+      39 |     
+      40 |     // We assume the Dashboard shows the finished encounter, but to bypass queue click,
+      41 |     // let's just click 'Patients' navigation and select the patient, then click Facturation tab.
+        at C:\Users\hamma\OneDrive\Bureau\DMI\DMI-revert-4-ibtigha\DMI-revert-4-ibtigha\frontend\tests\e2e\billing_cotation.spec.ts:38:16
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ..\..\test-results\billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    ..\..\test-results\billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ..\..\test-results\billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\trace.zip
+    Usage:
+
+        npx playwright show-trace ..\..\test-results\billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+]]>
+</failure>
+<system-out>
+<![CDATA[
+[[ATTACHMENT|billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\test-failed-1.png]]
+
+[[ATTACHMENT|billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\video.webm]]
+
+[[ATTACHMENT|billing_cotation-Facturati-ab1fb-ation-CS-avec-justification-chromium\trace.zip]]
+]]>
+</system-out>
+</testcase>
+</testsuite>
+</testsuites>

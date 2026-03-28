@@ -1,0 +1,436 @@
+name: DMI-MP CI Quality Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  repository_dispatch:
+    types: [pact_changed]
+
+# Security: prevent concurrent runs on same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+  PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+  PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+  GITHUB_BRANCH: ${{ github.head_ref || github.ref_name }}
+
+# ─────────────────────────────────────────────
+# JOB 1: Backend Lint & Type Check
+# ─────────────────────────────────────────────
+jobs:
+  backend-lint:
+    name: 🐍 Backend — Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('backend/requirements*.txt') }}
+          restore-keys: pip-${{ runner.os }}-
+
+      - name: Install backend dependencies
+        run: |
+          pip install -r backend/requirements.txt
+          pip install flake8 black isort mypy
+
+      - name: Lint with flake8
+        run: flake8 backend/ --max-line-length 120 --exclude=migrations
+
+      - name: Check formatting with black
+        run: black --check backend/
+
+      - name: Check imports with isort
+        run: isort --check-only backend/
+
+  # ─────────────────────────────────────────────
+  # JOB 2: Frontend Lint & Type Check
+  # ─────────────────────────────────────────────
+  frontend-lint:
+    name: ⚛️ Frontend — Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Lint with ESLint
+        run: npm run lint
+        working-directory: frontend
+
+      - name: TypeScript type check
+        run: npm run type-check
+        working-directory: frontend
+
+  # ─────────────────────────────────────────────
+  # JOB 3: Backend Tests (pytest — sharded)
+  # ─────────────────────────────────────────────
+  backend-test:
+    name: 🧪 Backend Tests (Shard ${{ matrix.shard }}/${{ matrix.total }})
+    runs-on: ubuntu-latest
+    needs: [backend-lint]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+        total: [3]
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: dmi_test
+          POSTGRES_USER: dmi_user
+          POSTGRES_PASSWORD: dmi_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 10s
+
+    env:
+      DATABASE_URL: postgresql://dmi_user:dmi_pass@localhost:5432/dmi_test
+      REDIS_URL: redis://localhost:6379/0
+      DJANGO_SETTINGS_MODULE: core.settings.development
+      SECRET_KEY: ci-test-secret-key-not-for-production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('backend/requirements*.txt') }}
+          restore-keys: pip-${{ runner.os }}-
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+        working-directory: backend
+
+      - name: Run Django migrations
+        run: python manage.py migrate --run-syncdb
+        working-directory: backend
+
+      - name: Run pytest (shard ${{ matrix.shard }}/${{ matrix.total }})
+        run: |
+          pytest tests/ \
+            --cov=apps \
+            --cov-report=xml:coverage-shard-${{ matrix.shard }}.xml \
+            --junitxml=junit-shard-${{ matrix.shard }}.xml \
+            --splits ${{ matrix.total }} \
+            --group ${{ matrix.shard }} \
+            -v
+        working-directory: backend
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results-shard-${{ matrix.shard }}
+          path: |
+            backend/junit-shard-${{ matrix.shard }}.xml
+            backend/coverage-shard-${{ matrix.shard }}.xml
+
+  # ─────────────────────────────────────────────
+  # JOB 4: Frontend Unit & Component Tests (Vitest)
+  # ─────────────────────────────────────────────
+  frontend-test:
+    name: 🧪 Frontend Unit Tests
+    runs-on: ubuntu-latest
+    needs: [frontend-lint]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run Vitest
+        run: npm run test:coverage
+        working-directory: frontend
+
+      - name: Upload frontend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: |
+            frontend/coverage/
+            frontend/junit.xml
+
+  # ─────────────────────────────────────────────
+  # JOB 5: E2E Tests (Playwright — sharded)
+  # ─────────────────────────────────────────────
+  e2e-test:
+    name: 🎭 E2E Playwright (Shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-test]
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2]
+        shardTotal: [2]
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: dmi_test
+          POSTGRES_USER: dmi_user
+          POSTGRES_PASSWORD: dmi_pass
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 10s
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install & start Django backend
+        env:
+          DATABASE_URL: postgresql://dmi_user:dmi_pass@localhost:5432/dmi_test
+          REDIS_URL: redis://localhost:6379/0
+          DJANGO_SETTINGS_MODULE: core.settings.development
+          SECRET_KEY: ci-test-secret-key-not-for-production
+        run: |
+          pip install -r backend/requirements.txt
+          cd backend && python manage.py migrate --run-syncdb
+          python manage.py runserver 8000 &
+          sleep 5
+        working-directory: .
+
+      - name: Run Playwright E2E (shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }})
+        run: |
+          npx playwright test \
+            --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} \
+            --reporter=blob
+        working-directory: frontend
+
+      - name: Upload Playwright blob results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-blob-${{ matrix.shardIndex }}
+          path: frontend/blob-report/
+
+  # ─────────────────────────────────────────────
+  # JOB 6: Contract Tests (Pact)
+  # ─────────────────────────────────────────────
+  contract-test:
+    name: 📋 Contract Tests (Pact)
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-test]
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'repository_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run consumer contract tests
+        env:
+          # Security: inputs passed through env: to prevent script injection
+          PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+          PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+          GITHUB_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: npm run test:pact:consumer
+        working-directory: frontend
+
+      - name: Publish pacts to broker
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        env:
+          PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+          PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+          GITHUB_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: npm run publish:pact
+        working-directory: frontend
+
+      - name: Verify provider contracts
+        env:
+          PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+          PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+          GITHUB_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: npm run test:pact:provider:remote:contract
+        working-directory: frontend
+
+      - name: Can I Deploy gate
+        env:
+          PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_BASE_URL }}
+          PACT_BROKER_TOKEN: ${{ secrets.PACT_BROKER_TOKEN }}
+        run: npm run can:i:deploy:provider
+        working-directory: frontend
+
+  # ─────────────────────────────────────────────
+  # JOB 7: Burn-In Tests (Flaky Detection)
+  # ─────────────────────────────────────────────
+  burn-in:
+    name: 🔥 Burn-In (Flaky Detection)
+    runs-on: ubuntu-latest
+    needs: [e2e-test]
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Burn-in run ${{ matrix.run }}/3
+        run: npx playwright test --reporter=blob --project=chromium
+        working-directory: frontend
+
+      - name: Upload burn-in blob
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burn-in-blob-${{ matrix.run }}
+          path: frontend/blob-report/
+
+  # ─────────────────────────────────────────────
+  # JOB 8: Aggregate Reports
+  # ─────────────────────────────────────────────
+  report:
+    name: 📊 Aggregate & Publish Reports
+    runs-on: ubuntu-latest
+    needs: [backend-test, frontend-test, e2e-test, burn-in]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download all blob reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: playwright-blob-*
+          merge-multiple: true
+          path: all-blobs/
+
+      - name: Download burn-in blobs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: burn-in-blob-*
+          merge-multiple: true
+          path: all-blobs/
+
+      - name: Merge Playwright reports
+        run: npx playwright merge-reports --reporter=html ./all-blobs
+        working-directory: frontend
+
+      - name: Download backend test results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: backend-test-results-*
+          merge-multiple: true
+          path: backend-results/
+
+      - name: Publish HTML Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-test-report-${{ github.sha }}
+          path: |
+            frontend/playwright-report/
+            backend-results/
+          retention-days: 30
+
+      - name: Publish Playwright report to GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: frontend/playwright-report
+          destination_dir: test-reports/${{ github.sha }}

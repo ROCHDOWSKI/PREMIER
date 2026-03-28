@@ -1,0 +1,87 @@
+# generated: 2026-03-15
+# last_updated: 2026-03-25
+# project: DMI-MP
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: d:\Ibtigha\DMI\dev1\DMI\_bmad-output\implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - SM typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+
+development_status:
+  epic-1: done
+  1-1-setup-projet-fhir-backend: done
+  1-2-crud-dossier-patient: done
+  1-3-antecedents-medicaux: done
+  1-4-allergies-intolérances: done
+  1-5-reconciliation-pdq-ihe: done
+  1-6-dashboard-secretaire-statut: done
+  epic-1-retrospective: optional
+
+  epic-2: backlog
+  2-1-enregistrement-audio-web: backlog
+  2-2-transcription-temps-reel: backlog
+  2-3-orchestration-asynchrone-de-lagent-scribe: backlog
+  2-4-generation-et-visualisation-du-soap-structure: backlog
+  2-5-la-degradation-gracieuse-de-lediteur-clinique: backlog
+  2-6-validation-m-o-t-l-de-la-note-soap: backlog
+  epic-2-retrospective: optional
+
+  epic-3: backlog
+  3-1-generation-du-brouillon-dordonnance: backlog
+  3-2-edition-et-ajustement-de-lordonnance: backlog
+  3-3-analyse-concurrentielle-de-vigilance: backlog
+  3-4-analyse-des-interactions-medicamenteuses: backlog
+  3-5-validation-et-contournement-de-lalerte: backlog
+  3-6-signature-numerique-et-validation-finale: backlog
+  epic-3-retrospective: optional
+
+  epic-4: in-progress
+  4-1-deduction-intelligente-de-la-cotation: done
+  4-2-interface-de-validation-de-facturation: done
+  4-3-generation-de-feuille-de-soins: done
+  4-4-verification-des-droits-du-patient: backlog
+  epic-4-retrospective: optional
+
+  epic-5: backlog
+  5-1-generation-du-resume-de-plan-daction-patient: backlog
+  5-2-notification-multi-canal-securisee: backlog
+  5-3-orchestration-du-suivi-j-2: backlog
+  epic-5-retrospective: optional
+
+  epic-6: backlog
+  6-1-role-based-access-control-implementation: backlog
+  6-2-personnalisation-des-preferences-therapeutiques: backlog
+  6-3-infrastructure-daudit: backlog
+  epic-6-retrospective: optional
+
+  epic-7: backlog
+  7-1-interrogation-du-registre-dimagerie: backlog
+  7-2-visualisation-web-dicom-basique: backlog
+  epic-7-retrospective: optional
