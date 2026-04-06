@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CreditCard, Calculator, FileText, CheckCircle2, ChevronDown, Search } from 'lucide-react';
 import { fhirApi } from '../../../services/api/fhir';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePatientStore } from '../../../stores/patientStore';
 
 interface CnamSuggestion {
   code: string;
@@ -20,6 +21,7 @@ interface Props {
 
 export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNote, onSuccess }) => {
   const queryClient = useQueryClient();
+  const { currentPatient } = usePatientStore();
   const [suggestions, setSuggestions] = useState<CnamSuggestion[]>([]);
   const [selectedCode, setSelectedCode] = useState<string>('');
   const [selectedLabel, setSelectedLabel] = useState<string>('');
@@ -106,7 +108,32 @@ export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNo
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Facturation & Cotation CNAM</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-xl font-bold text-slate-900">Facturation & Cotation CNAM</h2>
+            {currentPatient && (
+              (() => {
+                const statusExt = currentPatient.data.extension?.find(e => e.url === 'http://dmi.tn/insurance-status');
+                const isActive = statusExt ? !!statusExt.valueBoolean : false;
+                const isUndefined = statusExt === undefined;
+
+                if (isUndefined) return (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider border border-slate-200">
+                    Assurance Non Renseignée
+                  </span>
+                );
+                
+                return isActive ? (
+                  <span className="px-2 py-0.5 rounded-full bg-green-50 text-green-600 text-[10px] font-bold uppercase tracking-wider border border-green-200">
+                    CNAM: Actif
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold uppercase tracking-wider border border-red-200">
+                    CNAM: Inactif
+                  </span>
+                );
+              })()
+            )}
+          </div>
           <p className="text-sm text-slate-500 mt-1">Nomenclature officielle CNAM Tunisie — tarifs conventionnels.</p>
         </div>
         <button
@@ -194,15 +221,7 @@ export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNo
                   <CreditCard className="w-5 h-5 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-lg font-bold text-slate-900 font-mono">{s.code}</span>
-                    {s.tarif != null && (
-                      <span className="text-sm font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                        {s.tarif.toFixed(3)} DT
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm font-medium text-slate-700 mt-0.5">{s.label}</p>
+                  <p className="text-lg font-bold text-slate-900">{s.label}</p>
                   <p className="text-xs text-slate-500 mt-1.5 italic border-l-2 border-slate-200 pl-2">
                     {s.justification}
                   </p>
@@ -222,12 +241,8 @@ export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNo
           <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg border border-primary/20">
             <CreditCard className="w-5 h-5 text-primary" />
             <div className="flex-1">
-              <span className="font-mono font-bold text-slate-900">{selectedCode}</span>
-              <span className="text-sm text-slate-600 ml-2">{selectedLabel}</span>
+              <span className="text-sm font-bold text-slate-900">{selectedLabel}</span>
             </div>
-            {selectedTarif != null && (
-              <span className="text-sm font-bold text-emerald-600">{selectedTarif.toFixed(3)} DT</span>
-            )}
           </div>
         )}
 
@@ -274,10 +289,8 @@ export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNo
                     className={`w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-slate-50 flex items-center justify-between ${selectedCode === c.code ? 'bg-primary/10' : ''}`}
                   >
                     <div>
-                      <span className="font-mono text-sm font-bold text-slate-800">{c.code}</span>
-                      <span className="text-sm text-slate-600 ml-2">{c.label}</span>
+                      <span className="text-sm font-bold text-slate-800">{c.label}</span>
                     </div>
-                    <span className="text-sm font-semibold text-emerald-600">{c.tarif.toFixed(3)} DT</span>
                   </button>
                 ))}
               </div>
@@ -296,13 +309,9 @@ export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNo
                     className={`w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-slate-50 flex items-center justify-between ${selectedCode === a.code ? 'bg-primary/10' : ''}`}
                   >
                     <div>
-                      <span className="font-mono text-xs font-bold text-slate-800">{a.code}</span>
-                      <span className="text-sm text-slate-600 ml-2">{a.label}</span>
-                      <span className="text-xs text-slate-400 ml-1">({a.specialite})</span>
+                      <span className="text-sm font-bold text-slate-800">{a.label}</span>
+                      <span className="text-xs text-slate-400 ml-2">({a.specialite})</span>
                     </div>
-                    {a.tfr_total != null && (
-                      <span className="text-sm font-semibold text-emerald-600 shrink-0">{a.tfr_total.toFixed(3)} DT</span>
-                    )}
                   </button>
                 ))}
               </div>
@@ -321,12 +330,8 @@ export const FacturationTab: React.FC<Props> = ({ encounterId, patientId, soapNo
                     className={`w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-slate-50 flex items-center justify-between ${selectedCode === l.code ? 'bg-primary/10' : ''}`}
                   >
                     <div>
-                      <span className="font-mono text-sm font-bold text-slate-800">{l.code}</span>
-                      <span className="text-sm text-slate-600 ml-2">{l.label}</span>
+                      <span className="text-sm font-bold text-slate-800">{l.label}</span>
                     </div>
-                    {l.tarif_unitaire != null && (
-                      <span className="text-sm font-semibold text-emerald-600 shrink-0">{l.tarif_unitaire.toFixed(3)} DT/unité</span>
-                    )}
                   </button>
                 ))}
               </div>

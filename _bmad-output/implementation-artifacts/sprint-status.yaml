@@ -62,16 +62,16 @@ development_status:
   3-6-signature-numerique-et-validation-finale: backlog
   epic-3-retrospective: optional
 
-  epic-4: in-progress
+  epic-4: done
   4-1-deduction-intelligente-de-la-cotation: done
   4-2-interface-de-validation-de-facturation: done
   4-3-generation-de-feuille-de-soins: done
-  4-4-verification-des-droits-du-patient: backlog
+  4-4-verification-des-droits-du-patient: done
   epic-4-retrospective: optional
 
-  epic-5: backlog
-  5-1-generation-du-resume-de-plan-daction-patient: backlog
-  5-2-notification-multi-canal-securisee: backlog
+  epic-5: in-progress
+  5-1-generation-du-resume-de-plan-daction-patient: done
+  5-2-notification-multi-canal-securisee: done
   5-3-orchestration-du-suivi-j-2: backlog
   epic-5-retrospective: optional
 

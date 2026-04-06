@@ -9,6 +9,14 @@ export interface FhirResource {
 export interface PatientData {
   resourceType: 'Patient';
   active?: boolean;
+  identifier?: Array<{
+    system?: string;
+    value?: string;
+  }>;
+  extension?: Array<{
+    url?: string;
+    valueBoolean?: boolean;
+  }>;
   name?: Array<{
     family?: string;
     given?: string[];

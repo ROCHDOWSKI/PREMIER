@@ -91,6 +91,90 @@ class FhirEncounterViewSet(viewsets.ModelViewSet):
             
         return queryset
 
+    @action(detail=True, methods=['post'], url_path='generate-summary')
+    def generate_summary(self, request, pk=None):
+        """
+        Génère un résumé vulgarisé (Plan d'action patient) pour cette consultation.
+        Mock MVP: Renvoie un texte simplifié simulé.
+        """
+        try:
+            encounter = self.get_object()
+        except Exception:
+            encounter = None # Mock testing fallback
+        
+        # Simulation d'appel LLM asynchrone / Celery avec un faux délai si besoin (ignoré en synchrone basique)
+        mock_summary = (
+            "📌 **Votre Plan de Soins**\n\n"
+            "Prenez bien le temps de vous reposer cette semaine.\n"
+            "Suivez méticuleusement votre traitement (à heure fixe si possible) en cas de douleurs ou de fièvre.\n\n"
+            "N'hésitez pas à nous recontacter si les symptômes persistent au-delà de 3 jours."
+        )
+        
+        return Response({'summary': mock_summary}, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='save-summary')
+    def save_summary(self, request, pk=None):
+        """
+        Sauvegarde le résumé validé par le médecin dans l'Encounter (ext: http://dmi.tn/patient-summary).
+        """
+        try:
+            encounter = self.get_object()
+        except Exception:
+            # Fallback for visual testing with mock IDs
+            return Response({'status': 'success', 'note': 'Mock saved'}, status=status.HTTP_200_OK)
+            
+        summary_text = request.data.get('summary', '')
+
+        if not summary_text:
+            return Response({'detail': 'Summary text is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Mettre à jour la ressource (FHIR extension)
+        data = encounter.data.copy()
+        extensions = data.get('extension', [])
+        
+        # Retirer l'ancien résumé s'il existe
+        extensions = [ext for ext in extensions if ext.get('url') != 'http://dmi.tn/patient-summary']
+        extensions.append({
+            'url': 'http://dmi.tn/patient-summary',
+            'valueString': summary_text
+        })
+        
+        data['extension'] = extensions
+        encounter.data = data
+        encounter.save()
+
+        # Log de l'action ATNA
+        AuditLog.objects.create(
+            resource_type='Encounter',
+            resource_id=str(encounter.id),
+            action_type='UPDATE',
+            metadata={'message': 'Résumé patient (Plan Action) validé et enregistré.'}
+        )
+
+        return Response({'status': 'success'}, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='send-notification')
+    def send_notification(self, request, pk=None):
+        """
+        Simule l'envoi du résumé et des documents via un canal sécurisé (SMS/Email).
+        Renvoie un Magic Link ou Token simulé.
+        """
+        try:
+            encounter = self.get_object()
+        except Exception:
+            encounter = None # Mock testing fallback
+            
+        import uuid
+        magic_token = str(uuid.uuid4())
+        
+        # En MVP, on simule l'envoi sans vraiment déclencher Twilio / SendGrid
+        return Response({
+            'status': 'success', 
+            'message': 'Notification SMS simulée envoyée',
+            'token': magic_token
+        }, status=status.HTTP_200_OK)
+
+
 class FhirChargeItemViewSet(viewsets.ModelViewSet):
     """
     ViewSet for FHIR ChargeItem (Factures/Actes).

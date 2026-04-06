@@ -8,7 +8,7 @@ import { fhirApi } from '../../../services/api/fhir';
 import { useQuery } from '@tanstack/react-query';
 
 interface QueueDashboardProps {
-  onStartConsultation: () => void;
+  onStartConsultation: (encounter: FhirEncounter) => void;
 }
 
 export function QueueDashboard({ onStartConsultation }: QueueDashboardProps) {
@@ -32,7 +32,7 @@ export function QueueDashboard({ onStartConsultation }: QueueDashboardProps) {
       // Assuming encounter.patient is the patient ID
       const patientData = await fhirApi.getPatient(encounter.patient as string);
       setCurrentPatient(patientData);
-      onStartConsultation();
+      onStartConsultation(encounter);
     } catch (err) {
       console.error("Failed to load patient", err);
     }

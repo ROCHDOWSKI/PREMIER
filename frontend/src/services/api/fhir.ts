@@ -119,6 +119,23 @@ export const fhirApi = {
     return response.data;
   },
 
+  generateEncounterSummary: async (id: string) => {
+    const response = await apiClient.post<{summary: string}>(`/api/fhir/Encounter/${id}/generate-summary/`);
+    return response.data;
+  },
+
+  saveEncounterSummary: async (id: string, summary: string) => {
+    const response = await apiClient.post<{status: string}>(`/api/fhir/Encounter/${id}/save-summary/`, {
+      summary
+    });
+    return response.data;
+  },
+
+  sendPatientNotification: async (encounterId: string): Promise<{ status: string, message: string, token: string }> => {
+    const response = await apiClient.post(`/api/fhir/Encounter/${encounterId}/send-notification/`);
+    return response.data;
+  },
+
   // --- Billing ---
   suggestCotation: async (encounterId: string, soapNote: any) => {
     const response = await apiClient.post<{suggestions: {code: string, label: string, tarif: number, categorie: string, justification: string}[]}>('/api/billing/suggest-cotation/', {

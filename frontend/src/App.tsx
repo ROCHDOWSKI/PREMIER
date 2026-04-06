@@ -12,8 +12,6 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
-import { fhirApi } from './services/api/fhir';
 import { usePatientStore } from './stores/patientStore';
 import type { FhirPatient } from './types/fhir';
 
@@ -23,8 +21,10 @@ import { CreatePatientModal } from './features/patient/components/CreatePatientM
 import { PDQSearchModal } from './features/patient/components/PDQSearchModal';
 import { ConditionsPanel } from './features/patient/components/ConditionsPanel';
 import { AllergiesPanel } from './features/patient/components/AllergiesPanel';
+import { InsurancePanel } from './features/patient/components/InsurancePanel';
 import { QueueDashboard } from './features/encounter/components/QueueDashboard';
 import { FacturationTab } from './features/billing/components/FacturationTab';
+import { SuiviPatientTab } from './features/patient/components/SuiviPatientTab';
 
 // --- Types ---
 interface TranscriptToken {
@@ -51,10 +51,11 @@ const MOCK_TRANSCRIPT: TranscriptToken[] = [
 function App() {
   const { currentPatient, setCurrentPatient } = usePatientStore();
   const [view, setView] = useState<'dashboard' | 'consultation' | 'patients'>('dashboard');
-  const [consultationTab, setConsultationTab] = useState<'soap' | 'facturation'>('soap');
+  const [consultationTab, setConsultationTab] = useState<'soap' | 'facturation' | 'suivi'>('soap');
   const [isPatientModalOpen, setIsPatientModalOpen] = useState(false);
   const [isPDQModalOpen, setIsPDQModalOpen] = useState(false);
   const [pdqInitialData, setPdqInitialData] = useState<any>(null);
+  const [activeEncounterId, setActiveEncounterId] = useState<string | null>(null);
   
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -164,7 +165,10 @@ function App() {
               exit={{ opacity: 0, y: -10 }}
               className="flex-1 p-8 overflow-y-auto"
             >
-              <QueueDashboard onStartConsultation={() => setView('consultation')} />
+              <QueueDashboard onStartConsultation={(enc) => {
+                setActiveEncounterId(enc.id);
+                setView('consultation');
+              }} />
             </motion.div>
           )}
 
@@ -257,6 +261,12 @@ function App() {
                       >
                         Facturation
                       </button>
+                      <button 
+                        onClick={() => setConsultationTab('suivi')}
+                        className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${consultationTab === 'suivi' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+                      >
+                        Suivi Patient
+                      </button>
                     </nav>
                   </div>
                   
@@ -308,14 +318,17 @@ function App() {
                     </section>
                     <div className="text-center py-10 text-slate-300 italic text-sm">Fin de la note structurée.</div>
                   </div>
+                ) : consultationTab === 'facturation' ? (
+                  <FacturationTab encounterId={activeEncounterId || "mock-encounter-id"} patientId={currentPatient.id} soapNote={soap} />
                 ) : (
-                  <FacturationTab encounterId="mock-encounter-id" soapNote={soap} />
+                  <SuiviPatientTab encounterId={activeEncounterId || "mock-encounter-id"} />
                 )}
               </section>
 
               {/* LEFT PANEL: Patient Medical Summary (Sidebar) */}
               <aside className="w-[20%] bg-white border-r border-slate-100 overflow-y-auto order-0 flex flex-col">
                 <div className="p-6 space-y-8">
+                  <InsurancePanel />
                   <ConditionsPanel patientId={currentPatient.id} />
                   
                   <AllergiesPanel patientId={currentPatient.id} />
